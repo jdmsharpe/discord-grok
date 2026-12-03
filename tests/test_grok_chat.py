@@ -8,8 +8,20 @@ from uuid import UUID
 import aiohttp
 import pytest
 
+from discord_grok.cogs.grok.command_options import iter_slash_command_models
 from tests.fixtures import MOCK_RESPONSES_API_RESPONSE
 from tests.support import make_cog
+
+
+def input_image_urls(payload: dict) -> list[str]:
+    """The `image_url` of every `input_image` part in a Responses API payload."""
+    return [
+        part["image_url"]
+        for message in payload["input"]
+        if isinstance(message.get("content"), list)
+        for part in message["content"]
+        if part.get("type") == "input_image"
+    ]
 
 
 class TestGrokChat:
@@ -550,6 +562,83 @@ class TestGrokChat:
         payload = cog._call_responses_api.call_args[0][0]
         assert "reasoning.encrypted_content" in payload["include"]
 
+    @staticmethod
+    def _image_attachment(content_type: str, filename: str, size: int) -> MagicMock:
+        attachment = MagicMock()
+        attachment.content_type = content_type
+        attachment.filename = filename
+        attachment.size = size
+        attachment.url = f"https://example.com/{filename}"
+        return attachment
+
+    def test_chat_image_limits_match_xai_docs(self):
+        """xAI documents JPEG, PNG and WebP chat image input up to 25 MiB per image."""
+        from discord_grok.cogs.grok.attachments import (
+            MAX_IMAGE_SIZE,
+            SUPPORTED_IMAGE_TYPES,
+            format_mib,
+        )
+
+        assert {"image/jpeg", "image/png", "image/webp"} == SUPPORTED_IMAGE_TYPES
+        assert MAX_IMAGE_SIZE == 25 * 1024 * 1024
+        assert format_mib(MAX_IMAGE_SIZE) == "25 MiB"
+
+    @pytest.mark.parametrize(
+        "model",
+        [entry.model_id for entry in iter_slash_command_models()],
+    )
+    async def test_chat_sends_webp_attachment_as_input_image(
+        self, cog, mock_discord_context, model
+    ):
+        """A WebP attachment reaches xAI as an input_image on every menu model."""
+        attachment = self._image_attachment("image/webp", "scene.webp", 1024)
+
+        with patch.object(cog, "_upload_file_attachment", new_callable=AsyncMock) as mock_upload:
+            await cog.chat.callback(
+                cog,
+                ctx=mock_discord_context,
+                prompt="Describe this",
+                model=model,
+                attachment=attachment,
+            )
+
+        mock_upload.assert_not_awaited()
+        cog._call_responses_api.assert_called_once()
+        payload = cog._call_responses_api.call_args[0][0]
+        assert input_image_urls(payload) == ["https://example.com/scene.webp"]
+
+    async def test_chat_accepts_image_at_the_size_limit(self, cog, mock_discord_context):
+        """An image of exactly 25 MiB is sent."""
+        attachment = self._image_attachment("image/png", "big.png", 25 * 1024 * 1024)
+
+        await cog.chat.callback(
+            cog,
+            ctx=mock_discord_context,
+            prompt="Describe this",
+            model="grok-4.7",
+            attachment=attachment,
+        )
+
+        payload = cog._call_responses_api.call_args[0][0]
+        assert input_image_urls(payload) == ["https://example.com/big.png"]
+
+    async def test_chat_rejects_image_one_byte_over_the_size_limit(self, cog, mock_discord_context):
+        """An image one byte over 25 MiB is refused before calling xAI."""
+        attachment = self._image_attachment("image/webp", "big.webp", 25 * 1024 * 1024 + 1)
+
+        await cog.chat.callback(
+            cog,
+            ctx=mock_discord_context,
+            prompt="Describe this",
+            model="grok-4.7",
+            attachment=attachment,
+        )
+
+        cog._call_responses_api.assert_not_called()
+        embed = mock_discord_context.send_followup.call_args[1]["embed"]
+        assert embed.title == "Error"
+        assert embed.description == "Image `big.webp` exceeds the 25 MiB limit."
+
 
 class TestHandleNewMessageInConversation:
     """Tests for the handle_new_message_in_conversation method."""
@@ -687,10 +776,10 @@ class TestHandleNewMessageInConversation:
     async def test_unsupported_image_attachment_returns_error(self, cog, message, conversation):
         """Unsupported image MIME types should return an error before calling xAI."""
         attachment = MagicMock()
-        attachment.content_type = "image/webp"
-        attachment.filename = "scene.webp"
+        attachment.content_type = "image/gif"
+        attachment.filename = "scene.gif"
         attachment.size = 1024
-        attachment.url = "https://example.com/scene.webp"
+        attachment.url = "https://example.com/scene.gif"
         message.attachments = [attachment]
 
         with patch.object(cog, "_upload_file_attachment", new_callable=AsyncMock) as mock_upload:
@@ -700,7 +789,39 @@ class TestHandleNewMessageInConversation:
         mock_upload.assert_not_awaited()
         message.reply.assert_called_once()
         embed = message.reply.call_args[1]["embed"]
-        assert "supports only JPEG and PNG" in embed.description
+        assert embed.description == (
+            "Unsupported image type `image/gif` for `scene.gif`. "
+            "xAI image input supports JPEG, PNG and WebP. Convert the image "
+            "to one of those formats and try again."
+        )
+
+    @pytest.mark.parametrize(
+        ("content_type", "filename", "size", "sent"),
+        [
+            ("image/webp", "scene.webp", 1024, True),
+            ("image/png", "edge.png", 25 * 1024 * 1024, True),
+            ("image/webp", "over.webp", 25 * 1024 * 1024 + 1, False),
+        ],
+    )
+    async def test_follow_up_image_type_and_size_limit(
+        self, cog, message, conversation, content_type, filename, size, sent
+    ):
+        """Follow-ups send WebP images and images up to 25 MiB; larger ones are skipped."""
+        cog.conversations[777888999] = conversation
+        attachment = MagicMock()
+        attachment.content_type = content_type
+        attachment.filename = filename
+        attachment.size = size
+        attachment.url = f"https://example.com/{filename}"
+        message.attachments = [attachment]
+
+        with patch.object(cog, "_upload_file_attachment", new_callable=AsyncMock) as mock_upload:
+            await cog.handle_new_message_in_conversation(message, conversation)
+
+        mock_upload.assert_not_awaited()
+        cog._call_responses_api.assert_called_once()
+        expected = [f"https://example.com/{filename}"] if sent else []
+        assert input_image_urls(cog._call_responses_api.call_args[0][0]) == expected
 
     async def test_follow_up_cancellation_propagates(self, cog, message, conversation):
         """CancelledError should not be swallowed in async follow-up handling."""

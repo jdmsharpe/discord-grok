@@ -67,7 +67,7 @@ LONG_CONTEXT_PRICING_CLASSES: dict[str, tuple[int, float, float, float]] = {
 }
 
 # Resolution key for a rate that applies at every resolution. Rows written as a
-# scalar (per_image: 0.05) — the shape used before docs.x.ai split Imagine
+# scalar (per_image: 0.05) — the shape used before xAI split Imagine
 # pricing by output resolution — normalize onto this single key so
 # XAI_PRICING_PATH overrides predating the split keep billing flat.
 FLAT_RATE_RESOLUTION = "flat"
@@ -84,7 +84,7 @@ def _resolution_rates(cfg: Any, rate_key: str) -> dict[str, float]:
 
 
 # Per-model, per-resolution image pricing: {model_id: {resolution: per_image}}.
-# docs.x.ai bills Imagine output by output resolution, so a model's rate is only
+# xAI bills Imagine output by output resolution, so a model's rate is only
 # meaningful alongside the resolution the request asked for.
 IMAGE_PRICING: dict[str, dict[str, float]] = {
     model_id: _resolution_rates(cfg, "per_image") for model_id, cfg in _IMAGE.items()
@@ -111,7 +111,7 @@ def _input_image_rates(rows: dict[str, Any]) -> dict[str, float]:
 
 
 # Flat per-input-image surcharge for image edits / remixes and image-to-video
-# requests (docs.x.ai's `pricePerInputImage`). Only the YAML fallback bills it —
+# requests (docs.grok.com's `pricePerInputImage`). Only the YAML fallback bills it —
 # the SDK's server-reported `cost_usd` already includes it.
 IMAGE_INPUT_PRICING: dict[str, float] = _input_image_rates(_IMAGE)
 VIDEO_INPUT_IMAGE_PRICING: dict[str, float] = _input_image_rates(_VIDEO)

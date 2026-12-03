@@ -303,9 +303,9 @@ class TestReasoningConstants:
         assert "grok-4.20" not in MODEL_REASONING_EFFORTS
 
     def test_xhigh_is_offered_on_every_effort_model(self):
-        """docs.x.ai lists `xhigh` for grok-4.3, grok-4.5, grok-4.6 and grok-4.7, and
-        xAI returns 400 for an effort a model does not accept, so the per-model sets
-        must carry it on all four."""
+        """xAI accepts `xhigh` on grok-4.3, grok-4.5, grok-4.6 and grok-4.7 and returns
+        400 for an effort a model does not accept, so the per-model sets must carry
+        it on all four."""
         from discord_grok.cogs.grok.tooling import MODEL_REASONING_EFFORTS
 
         xhigh_models = {"grok-4.3", "grok-4.5", "grok-4.6", "grok-4.7"}
@@ -525,7 +525,7 @@ class TestPricing:
         assert cost == pytest.approx(0.03)
 
     def test_calculate_cost_grok_4_5_cached_rate_dropped_to_published_rate(self):
-        """docs.x.ai dropped grok-4.5 cached input to $0.30/M ($0.60/M long-context)
+        """xAI dropped grok-4.5 cached input to $0.30/M ($0.60/M long-context)
         between the 2026-07-16 and 2026-07-24 verifications. grok-4.5 is the default
         chat model, so the retired $0.50/$1.00 pair overstated the cached component of
         every default-path cost embed by 67%."""
@@ -542,7 +542,7 @@ class TestPricing:
         assert cost == pytest.approx((199_999 / 1_000_000) * 1.25 + 2.50)
 
     def test_calculate_cost_at_long_context_threshold(self):
-        """The tier boundary is inclusive: per docs.x.ai a prompt that *reaches*
+        """The tier boundary is inclusive: per docs.grok.com a prompt that *reaches*
         200k tokens bills ALL tokens in the request at the higher rate — every
         input token plus the output, not just the overflow past 200k."""
         # grok-4.20 long tier: $2.50/M in, $5.00/M out

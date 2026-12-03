@@ -3,9 +3,15 @@ from __future__ import annotations
 import aiohttp
 from discord import Attachment
 
-SUPPORTED_IMAGE_TYPES = {"image/jpeg", "image/png"}
-MAX_IMAGE_SIZE = 20 * 1024 * 1024
+SUPPORTED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+# xAI's chat image-understanding limit; image and video commands do not use it.
+MAX_IMAGE_SIZE = 25 * 1024 * 1024
 MAX_FILE_SIZE = 48 * 1024 * 1024
+
+
+def format_mib(size_bytes: int) -> str:
+    """Format a byte count as MiB for user-facing size limits."""
+    return f"{size_bytes / (1024 * 1024):g} MiB"
 
 
 async def fetch_attachment_bytes(cog, attachment: Attachment) -> bytes | None:
@@ -34,8 +40,8 @@ def unsupported_image_type_error(attachment: Attachment) -> str | None:
     display_type = attachment.content_type or "unknown"
     return (
         f"Unsupported image type `{display_type}` for `{attachment.filename}`. "
-        "xAI image input currently supports only JPEG and PNG. Convert the image "
-        "to PNG or JPEG and try again."
+        "xAI image input supports JPEG, PNG and WebP. Convert the image "
+        "to one of those formats and try again."
     )
 
 
@@ -59,5 +65,6 @@ __all__ = [
     "SUPPORTED_IMAGE_TYPES",
     "build_user_message",
     "fetch_attachment_bytes",
+    "format_mib",
     "unsupported_image_type_error",
 ]

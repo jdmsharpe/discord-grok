@@ -53,10 +53,10 @@ def calculate_cost(
 
     Cached tokens are a subset of input_tokens billed at a discounted rate, and
     reasoning tokens are a subset of output_tokens billed at the output rate.
-    ``input_tokens`` is the request's prompt token count: per docs.x.ai,
-    "Models with long context pricing bill the long context rates for all
-    tokens in a request once its prompt reaches the model's long context
-    threshold", so once it reaches a tiered model's threshold, ALL tokens —
+    ``input_tokens`` is the request's prompt token count: per docs.grok.com,
+    "requests whose prompt reaches the listed token threshold are billed at the
+    higher rate for all tokens in the request", so once it reaches a tiered
+    model's threshold, ALL tokens —
     input, cached and output — bill at the long-context rates,
     not just the overflow.
     """

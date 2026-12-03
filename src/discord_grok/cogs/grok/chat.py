@@ -18,7 +18,7 @@ from discord import (
 )
 
 from ...stickers import text_with_stickers
-from .attachments import MAX_IMAGE_SIZE, SUPPORTED_IMAGE_TYPES
+from .attachments import MAX_IMAGE_SIZE, SUPPORTED_IMAGE_TYPES, format_mib
 from .client import XaiApiError
 from .command_options import DEFAULT_CHAT_MODEL_ID
 from .embed_delivery import send_embed_batches
@@ -154,8 +154,9 @@ async def handle_new_message_in_conversation(cog, message: Message, conversation
                 if content_type in SUPPORTED_IMAGE_TYPES:
                     if attachment.size > MAX_IMAGE_SIZE:
                         cog.logger.warning(
-                            "Image %s exceeds 20 MiB limit (%s bytes), skipping",
+                            "Image %s exceeds %s limit (%s bytes), skipping",
                             attachment.filename,
+                            format_mib(MAX_IMAGE_SIZE),
                             attachment.size,
                         )
                         continue
@@ -568,7 +569,10 @@ async def run_chat_command(
                         ctx.send_followup,
                         embed=Embed(
                             title="Error",
-                            description=f"Image `{attachment.filename}` exceeds the 20 MiB limit.",
+                            description=(
+                                f"Image `{attachment.filename}` exceeds the "
+                                f"{format_mib(MAX_IMAGE_SIZE)} limit."
+                            ),
                             color=Colour.red(),
                         ),
                         ephemeral=True,

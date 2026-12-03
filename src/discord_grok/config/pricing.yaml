@@ -1,12 +1,12 @@
 # xAI Grok pricing catalog.
 #
-# Canonical source: https://docs.x.ai/docs/models
-# Long-context tiers: per-model pages at https://docs.x.ai/developers/models/<model>
-# Secondary cross-reference (KNOWN STALE for xAI — docs.x.ai wins on any conflict):
+# Canonical source: https://docs.grok.com/developers/models
+# Long-context tiers: per-model pages at https://docs.grok.com/developers/models/<model>
+# Secondary cross-reference (KNOWN STALE for xAI — docs.grok.com wins on any conflict):
 #   https://github.com/pydantic/genai-prices/blob/main/prices/providers/x_ai.yml
 #   It still carried grok-4.5's retired $0.50/M cached rate on 2026-07-24 and would
-#   have masked that drift, so verify against docs.x.ai first and treat it as a hint.
-# Last-verified: 2026-11-19
+#   have masked that drift, so verify against docs.grok.com first and treat it as a hint.
+# Last-verified: 2026-12-02
 #
 # Chat pricing is organized by pricing class (premium / fast / mini / etc.).
 # The model → class mapping lives in command_options.py alongside the catalog;
@@ -18,10 +18,10 @@
 
 # Per-million-token triples: (input, cached_input, output)
 #
-# Classes with a `long_context` block have a second pricing tier: per docs.x.ai,
-# "Models with long context pricing bill the long context rates for all tokens
-# in a request once its prompt reaches the model's long context threshold" — so
-# once a request's PROMPT token count reaches threshold_tokens, ALL of its tokens
+# Classes with a `long_context` block have a second pricing tier: per docs.grok.com,
+# "requests whose prompt reaches the listed token threshold are billed at the
+# higher rate for all tokens in the request" — so once a request's PROMPT token
+# count reaches threshold_tokens, ALL of its tokens
 # (input, cached input, and output) bill at the long_context rates, not just the
 # overflow. Classes without the block bill flat at any prompt size.
 pricing_classes:
@@ -58,14 +58,14 @@ pricing_classes:
   mini:           { input_per_million: 0.30, cached_input_per_million: 0.075, output_per_million: 0.50 }
 
 # Per-image pricing for Grok Imagine models, keyed by the `resolution` value the
-# slash command sends: docs.x.ai bills Imagine output per output resolution, not
+# slash command sends: xAI bills Imagine output per output resolution, not
 # at one flat rate per model. grok-imagine-image happens to cost the same at both
 # resolutions, but it is still spelled out per resolution so every row has one shape.
 # A scalar (per_image: 0.05) is still accepted and bills flat at any resolution.
 # grok-imagine-image-pro is an alias of grok-imagine-image-quality (canonical);
 # the row is kept for cost continuity of past requests, at the corrected price.
 # `per_input_image` is the flat surcharge xAI adds for every input image on an
-# edit / remix (`pricePerInputImage` in the model table docs.x.ai embeds, in
+# edit / remix (`pricePerInputImage` in the model table docs.grok.com embeds, in
 # 1e-10 USD ticks — 100000000 = $0.01). The SDK's `cost_usd` already includes
 # it (usage.proto: "Full price paid by the user for this request ... also used
 # for image gen, video gen"), so it only matters for the YAML fallback path.
@@ -82,7 +82,7 @@ image_generation:
   grok-imagine-image:         { per_image: { 1k: 0.02, 2k: 0.02 }, per_input_image: 0.002 }
 
 # Per-second pricing for Grok Imagine video models, keyed by resolution the same way.
-# 1080p is published by docs.x.ai for the 1.5 and 1.5-lite models only, and
+# 1080p is published by docs.grok.com for the 1.5 and 1.5-lite models only, and
 # /grok-media video offers it alongside 720p/480p; `_validate_video_resolution`
 # rejects it on other models. grok-imagine-video has no published 1080p rate.
 # grok-imagine-video-1.5-lite produces its 1080p output by upscaling 720p.

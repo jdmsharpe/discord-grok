@@ -44,7 +44,7 @@ class TestPricingLoader:
         assert pricing.IMAGE_PRICING["grok-imagine-image"] == {"1k": 0.02, "2k": 0.02}
 
     def test_bundled_yaml_loads_input_image_surcharges(self):
-        """docs.x.ai's `pricePerInputImage` (model table, 1e-10 USD ticks): $0.01 on
+        """docs.grok.com's `pricePerInputImage` (model table, 1e-10 USD ticks): $0.01 on
         Image 2.0 / Quality (and its Pro alias) and Video 1.5, $0.002 on the 1.0 ids."""
         pricing = _reload_pricing()
         assert pricing.IMAGE_INPUT_PRICING == {
@@ -129,7 +129,7 @@ class TestPricingLoader:
         pricing_map = build_model_pricing_map()
         # grok-4.3 is in the 'flagship' class.
         assert pricing_map["grok-4.3"] == (1.25, 0.20, 2.50)
-        # Every grok-4.20 variant bills at flagship rates per docs.x.ai.
+        # Every grok-4.20 variant bills at flagship rates per docs.grok.com.
         assert pricing_map["grok-4.20"] == (1.25, 0.20, 2.50)
         assert pricing_map["grok-4.20-non-reasoning"] == (1.25, 0.20, 2.50)
         assert pricing_map["grok-4.20-multi-agent"] == (1.25, 0.20, 2.50)
