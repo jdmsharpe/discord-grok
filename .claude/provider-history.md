@@ -6,6 +6,14 @@ When a change needs new evidence, add it here under the matching heading (or a n
 
 ## SDK sweep log
 
+### 2026-12-12
+
+- No new chat, image, video or voice model ids, price changes or retirement notices since 2026-12-02. `xai-sdk~=1.21` stays: 1.21.0 is still the latest release, and the migration blocker still holds (see "Raw HTTP chat and SDK migration"). The lock refresh moved protobuf to 7.37.0, opentelemetry-api/-sdk to 1.46.1 and opentelemetry-semantic-conventions to 0.67b1, all inside xai-sdk's declared bounds; xai-sdk 1.21.0 imports on them and its gRPC model listings return the 7 chat and 2 image ids.
+- The docs are at docs.grok.com; the old docs.x.ai URLs 301-redirect there, and every docs URL the repo cites still resolves (a nonexistent path returns a real 404). The model table docs.grok.com embeds equals the 2026-12-02 copy. The live API lists the same 7 chat, 2 image and 3 video models with unchanged prices and aliases, and the same 28 voices.
+- xAI's reasoning guide, models page and reasoning troubleshooting page now say every Grok reasoning model returns `reasoning.encrypted_content` on the Responses API whether or not `include` lists it; on 2026-12-02 they said this of grok-4.7 only. Live requests with no `include` on grok-4.5 and grok-4.6 at effort `low` both returned a reasoning item with `encrypted_content`. The bot is unaffected: it chains turns with `store: true` and `previous_response_id`, and `extract_response_text` reads only `summary_text` parts.
+- Correction to the 2026-12-02 classification of `grok-imagine-image-quality` and `grok-imagine-image-pro`: `GET /v1/image-generation-models/<id>` returns 404 for both, but both still resolve at the generation endpoint. A validation request to POST /v1/images/generations with an empty prompt returned 400 "Prompt cannot be empty" for each, while a made-up id returned 404 "does not exist". xAI's migration guide says both are served by `grok-imagine-image-2.0` at `quality: low`. No bot surface sends either id.
+- `pricing.yaml` re-diffed: zero mismatches; `Last-verified` is 2026-12-12. See "Pricing".
+
 ### 2026-12-02
 
 - No new chat, image, video or voice model ids and no price changes since 2026-11-19. `xai-sdk~=1.21` stays: 1.21.0 is still the latest release, and the migration blocker still holds (see "Raw HTTP chat and SDK migration"). The lock refresh moved grpcio to 1.86.0, PyYAML to 6.0.4 and opentelemetry to 1.45.3.
@@ -39,6 +47,8 @@ When a change needs new evidence, add it here under the matching heading (or a n
 > 2026-11-19: xai-sdk 1.21.0 is still the latest release, so the 2026-11-06 finding stands.
 
 > 2026-12-02: xai-sdk 1.21.0 is still the latest release; rechecked by introspection: `AsyncClient` has no `responses` attribute and `chat.create` has no `prompt_cache_key`, so the blocker remains.
+
+> 2026-12-12: xai-sdk 1.21.0 is still the latest release; rechecked by introspection on the refreshed lock (protobuf 7.37.0, opentelemetry 1.46.1): `AsyncClient` has no `responses` attribute, and `chat.create` has `safety_identifier` and `guidelines` but no `prompt_cache_key`, so the blocker remains. The `image.sample` and `video.generate` parameter lists equal the 2026-12-02 ones, so the "available and not wired" list in CLAUDE.md is unchanged.
 
 ### Image and video cost
 
@@ -105,3 +115,5 @@ When a change needs new evidence, add it here under the matching heading (or a n
 > 2026-11-19: every bot-reachable row (chat classes with their long-context tiers, image and video resolution rows and input-image surcharges, TTS and the server-side tool rows) re-diffed against the docs.x.ai embedded model JSON (us-east-1 rows) and pricing.md: zero mismatches. `grok-build-0.1` has no page row any more (see "Grok Build retirement"); the retired Image Quality and Pro rows are stale by design.
 
 > 2026-12-02: the same rows re-diffed against the docs.grok.com embedded model JSON (us-east-1 rows), pricing.md and the live `GET /v1/language-models` prices: zero mismatches; `Last-verified` is 2026-12-02. The page also lists 1.5k rows for `grok-imagine-image-2.0` ($0.05 low / $0.07 medium); the bot offers only 1k and 2k, so they are not in `pricing.yaml`.
+
+> 2026-12-12: the same rows re-diffed against the docs.grok.com embedded model JSON (us-east-1 rows), pricing.md and the live `GET /v1/language-models` prices: zero mismatches; `Last-verified` is 2026-12-12. The only pricing.md change is that the `grok-4.20-multi-agent-0309` rows moved up two lines with the same values.
